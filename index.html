@@ -1,9 +1,9 @@
-DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pesan Makanan Online - Multi Warung</title>
+    <title>Pesan Makanan Online</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -113,6 +113,7 @@ DOCTYPE html>
             border-bottom: 1px solid #e5e7eb;
             padding-bottom: 10px;
             margin-bottom: 12px;
+            gap: 8px;
         }
         .panel-head h2 { font-size: 15px; color: #15803d; }
         .sub-box {
@@ -135,6 +136,7 @@ DOCTYPE html>
             font-weight: 600;
             text-decoration: underline;
             cursor: pointer;
+            white-space: nowrap;
         }
         .form-group { margin-bottom: 10px; }
         .form-row {
@@ -285,10 +287,24 @@ DOCTYPE html>
             padding: 3px 9px;
             border-radius: 999px;
         }
-        .btn-del {
+        .card-admin-actions {
             position: absolute;
             top: 8px;
             right: 8px;
+            display: flex;
+            gap: 4px;
+        }
+        .btn-edit {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-del {
             background: #dc2626;
             color: #fff;
             border: none;
@@ -434,40 +450,57 @@ DOCTYPE html>
         <div class="header-inner">
             <div>
                 <h1 id="judulWarung">Warung Makan Online</h1>
-                <p id="subjudulWarung">Pesan mudah, langsung kirim ke WhatsApp</p>
+                <p id="subjudulWarung">Pembeli pesan tanpa login; admin kelola menu dengan PIN</p>
             </div>
-            <button type="button" class="btn-admin" id="btnAdminToggle" onclick="toggleAdminMode()">Mode Admin</button>
+            <button type="button" class="btn-admin" id="btnAdminToggle" onclick="toggleAdminPinBox()">Panel Admin</button>
         </div>
     </header>
 
     <main>
-        <!-- IDENTITAS & GANTI WARUNG VIA PARAMETER ?warung= -->
+        <!-- PILIH / BUKA WARUNG -->
         <div class="warung-bar">
-            <div>Kode Warung Aktif: <span class="warung-id-tag" id="labelKodeWarung">default</span></div>
+            <div>Warung Aktif: <span class="warung-id-tag" id="labelKodeWarung">default</span></div>
             <div class="warung-switch-group">
-                <input type="text" id="inputKodeWarung" placeholder="Contoh: warung-01">
+                <input type="text" id="inputKodeWarung" placeholder="Ketik kode warung, misal: warung-banteng">
                 <button type="button" class="btn-sm" onclick="pindahWarung()">Buka Warung</button>
             </div>
         </div>
 
-        <!-- PANEL ADMIN -->
+        <!-- MASUK PIN ADMIN (TANPA EMAIL & PASSWORD FIREBASE) -->
+        <section id="adminPinBox" class="panel hidden">
+            <div class="panel-head">
+                <h2>Masuk PIN Admin (<span id="pinKodeWarung">default</span>)</h2>
+                <button type="button" class="btn-link-danger" onclick="tutupAdminPinBox()">Tutup</button>
+            </div>
+            <p class="help-note" style="margin-bottom:10px;">Calon pembeli tidak perlu login atau PIN. Masukkan PIN admin warung untuk menambah, mengubah, atau menghapus menu.</p>
+            <div class="form-group">
+                <label>PIN Admin Warung Ini</label>
+                <input type="password" id="inputPinAdmin" placeholder="Masukkan PIN admin (default: 123456)" onkeydown="if(event.key==='Enter'){event.preventDefault();verifikasiPinAdmin();}">
+            </div>
+            <button type="button" class="btn-primary" onclick="verifikasiPinAdmin()">Buka Panel Admin</button>
+        </section>
+
+        <!-- PANEL ADMIN (TAMPIL SETELAH PIN VALID) -->
         <section id="adminPanel" class="panel hidden">
             <div class="panel-head">
-                <h2>Kelola Warung & Menu (<span id="adminKodeWarung">default</span>)</h2>
-                <button type="button" class="btn-link-danger" onclick="logoutAdmin()">Keluar Admin</button>
+                <div>
+                    <h2>Panel Admin Warung (<span id="adminKodeWarung">default</span>)</h2>
+                    <div class="help-note">Bebas tambah, ubah, dan hapus menu serta atur PIN/WA warung ini.</div>
+                </div>
+                <button type="button" class="btn-link-danger" onclick="keluarAdminPin()">Kunci Admin</button>
             </div>
 
-            <!-- PENGATURAN PROFIL & WA WARUNG INI -->
+            <!-- PENGATURAN PROFIL, WA & PIN WARUNG INI -->
             <div class="sub-box">
-                <h3>Pengaturan Profil & WhatsApp Warung Ini</h3>
+                <h3>Profil, Nomor WA & PIN Admin Warung Ini</h3>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Nama Warung</label>
-                        <input type="text" id="cfgNamaWarung" placeholder="Warung Makan Berkah">
+                        <input type="text" id="cfgNamaWarung" placeholder="Contoh: Warung Banteng">
                     </div>
                     <div class="form-group">
-                        <label>Nomor WA Admin (awalan 62)</label>
-                        <input type="text" id="cfgWaAdmin" placeholder="081919405594">
+                        <label>Nomor WA Tujuan Pesanan (awalan 62)</label>
+                        <input type="text" id="cfgWaAdmin" placeholder="6281234567890">
                     </div>
                 </div>
                 <div class="form-row">
@@ -476,16 +509,17 @@ DOCTYPE html>
                         <input type="text" id="cfgDeskripsiWarung" placeholder="Pesan mudah, langsung diantar">
                     </div>
                     <div class="form-group">
-                        <label>Kode PIN Admin Warung Ini</label>
-                        <input type="text" id="cfgPinWarung" placeholder="Contoh: 2102026">
+                        <label>PIN Admin Warung Ini</label>
+                        <input type="text" id="cfgPinAdmin" placeholder="Contoh: 123456">
                     </div>
                 </div>
                 <button type="button" class="btn-secondary" onclick="simpanProfilWarung()">Simpan Pengaturan Warung</button>
             </div>
 
-            <!-- FORM TAMBAH MENU KHUSUS WARUNG INI -->
-            <form id="formTambahMenu" onsubmit="simpanMenuBaru(event)">
-                <h3 style="font-size:13px;margin-bottom:8px;">Tambah Menu Baru untuk Warung Ini</h3>
+            <!-- FORM TAMBAH / UBAH MENU KHUSUS WARUNG INI -->
+            <form id="formTambahMenu" onsubmit="simpanMenu(event)">
+                <h3 id="judulFormMenu" style="font-size:13px;margin-bottom:8px;">Tambah Menu Makanan / Minuman</h3>
+                <input type="hidden" id="editMenuId" value="">
                 <div class="form-group">
                     <label>Nama Makanan / Minuman *</label>
                     <input type="text" id="menuNama" required placeholder="Contoh: Nasi Goreng Spesial">
@@ -523,7 +557,10 @@ DOCTYPE html>
                     <label>Deskripsi Singkat</label>
                     <input type="text" id="menuDeskripsi" placeholder="Porsi lengkap, hangat, siap antar">
                 </div>
-                <button type="submit" id="btnSimpanMenu" class="btn-primary">Simpan & Tampilkan Menu</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="submit" id="btnSimpanMenu" class="btn-primary" style="flex:1;min-width:180px;">Simpan Menu</button>
+                    <button type="button" id="btnBatalEdit" class="btn-sm hidden" style="padding:11px 14px;" onclick="batalEditMenu()">Batal Edit</button>
+                </div>
             </form>
         </section>
 
@@ -581,9 +618,6 @@ DOCTYPE html>
     <a id="waFallbackLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Buka WhatsApp</a>
 
     <script>
-        // =====================================================================
-        // PENGATURAN UTAMA (Cukup diatur sekali untuk seluruh warung)
-        // =====================================================================
         const DEFAULT_WA_ADMIN = "6281234567890";
         const DEFAULT_PIN_ADMIN = "123456";
 
@@ -596,7 +630,6 @@ DOCTYPE html>
             messagingSenderId: "SENDER_ID_ANDA",
             appId: "APP_ID_ANDA"
         };
-        // =====================================================================
 
         function ambilKodeWarungDariUrl() {
             const params = new URLSearchParams(window.location.search);
@@ -608,7 +641,7 @@ DOCTYPE html>
         let kodeWarung = ambilKodeWarungDariUrl();
         let profilWarung = {
             namaWarung: "Warung Makan Online",
-            deskripsi: "Pesan mudah, langsung kirim ke WhatsApp",
+            deskripsi: "Pembeli pesan tanpa login; admin kelola menu dengan PIN",
             waAdmin: DEFAULT_WA_ADMIN,
             pinAdmin: DEFAULT_PIN_ADMIN
         };
@@ -650,7 +683,7 @@ DOCTYPE html>
         let semuaMenu = menuContoh.slice();
         let keranjang = {};
         let kategoriAktif = "Semua";
-        let isAdmin = false;
+        let isAdminUnlocked = false;
         let gambarTerpilihDataUrl = "";
         let sedangProsesGambar = false;
 
@@ -659,10 +692,9 @@ DOCTYPE html>
         let firebaseMenuRef = null;
         let firebasePushFn = null;
         let firebaseSetFn = null;
+        let firebaseUpdateFn = null;
         let firebaseRemoveFn = null;
         let firebaseAktif = false;
-        let unsubscribeInfo = null;
-        let unsubscribeMenu = null;
 
         const formatRp = (angka) => {
             return new Intl.NumberFormat("id-ID", {
@@ -676,21 +708,78 @@ DOCTYPE html>
 
         function terapkanProfilKeUi() {
             document.getElementById("judulWarung").textContent = profilWarung.namaWarung || "Warung Makan Online";
-            document.getElementById("subjudulWarung").textContent = profilWarung.deskripsi || "Pesan mudah, langsung kirim ke WhatsApp";
+            document.getElementById("subjudulWarung").textContent = profilWarung.deskripsi || "Pembeli pesan tanpa login; admin kelola menu dengan PIN";
             document.title = (profilWarung.namaWarung || "Warung Makan Online") + " (" + kodeWarung + ")";
             document.getElementById("labelKodeWarung").textContent = kodeWarung;
+            document.getElementById("pinKodeWarung").textContent = kodeWarung;
             document.getElementById("adminKodeWarung").textContent = kodeWarung;
 
             document.getElementById("cfgNamaWarung").value = profilWarung.namaWarung || "";
             document.getElementById("cfgWaAdmin").value = profilWarung.waAdmin || DEFAULT_WA_ADMIN;
             document.getElementById("cfgDeskripsiWarung").value = profilWarung.deskripsi || "";
-            document.getElementById("cfgPinWarung").value = profilWarung.pinAdmin || DEFAULT_PIN_ADMIN;
+            document.getElementById("cfgPinAdmin").value = profilWarung.pinAdmin || DEFAULT_PIN_ADMIN;
+        }
+
+        function perbaruiTampilanAdmin() {
+            const pinBox = document.getElementById("adminPinBox");
+            const panel = document.getElementById("adminPanel");
+            const btnTop = document.getElementById("btnAdminToggle");
+
+            if (isAdminUnlocked) {
+                pinBox.classList.add("hidden");
+                panel.classList.remove("hidden");
+                btnTop.textContent = "Panel Admin";
+                perbaruiPratinjauDefault();
+            } else {
+                panel.classList.add("hidden");
+                btnTop.textContent = "Panel Admin";
+                batalEditMenu();
+            }
+            renderMenu();
+        }
+
+        function toggleAdminPinBox() {
+            if (isAdminUnlocked) {
+                document.getElementById("adminPanel").classList.toggle("hidden");
+                perbaruiPratinjauDefault();
+                return;
+            }
+            const pinBox = document.getElementById("adminPinBox");
+            pinBox.classList.toggle("hidden");
+            if (!pinBox.classList.contains("hidden")) {
+                document.getElementById("inputPinAdmin").focus();
+            }
+        }
+
+        function tutupAdminPinBox() {
+            document.getElementById("adminPinBox").classList.add("hidden");
+        }
+
+        function verifikasiPinAdmin() {
+            const pinInput = document.getElementById("inputPinAdmin").value.trim();
+            const pinBenar = String(profilWarung.pinAdmin || DEFAULT_PIN_ADMIN).trim();
+            if (!pinInput) {
+                alert("Masukkan PIN admin terlebih dahulu.");
+                return;
+            }
+            if (pinInput !== pinBenar) {
+                alert("PIN admin salah!");
+                return;
+            }
+            isAdminUnlocked = true;
+            document.getElementById("inputPinAdmin").value = "";
+            perbaruiTampilanAdmin();
+        }
+
+        function keluarAdminPin() {
+            isAdminUnlocked = false;
+            perbaruiTampilanAdmin();
         }
 
         function pindahWarung() {
             const inputVal = document.getElementById("inputKodeWarung").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
             if (!inputVal) {
-                alert("Masukkan kode warung, misalnya: warung-01");
+                alert("Masukkan kode warung, misalnya: warung-banteng");
                 return;
             }
             const url = new URL(window.location.href);
@@ -767,8 +856,47 @@ DOCTYPE html>
             } finally {
                 sedangProsesGambar = false;
                 btnSimpan.disabled = false;
-                btnSimpan.textContent = "Simpan & Tampilkan Menu";
+                btnSimpan.textContent = document.getElementById("editMenuId").value ? "Simpan Perubahan Menu" : "Simpan Menu";
             }
+        }
+
+        function mulaiEditMenu(id) {
+            if (!isAdminUnlocked) {
+                alert("Masukkan PIN admin terlebih dahulu untuk mengubah menu.");
+                return;
+            }
+            const item = semuaMenu.find((m) => m.id === id);
+            if (!item) return;
+
+            document.getElementById("adminPanel").classList.remove("hidden");
+            document.getElementById("editMenuId").value = item.id;
+            document.getElementById("judulFormMenu").textContent = "Ubah Menu Makanan / Minuman";
+            document.getElementById("menuNama").value = item.nama || "";
+            document.getElementById("menuHarga").value = item.harga || 0;
+            document.getElementById("menuKategori").value = item.kategori || "Makanan";
+            document.getElementById("menuDeskripsi").value = item.deskripsi || "";
+
+            if (item.gambar && item.gambar.startsWith("http")) {
+                gambarTerpilihDataUrl = "";
+                document.getElementById("menuGambar").value = item.gambar;
+            } else {
+                gambarTerpilihDataUrl = item.gambar || "";
+                document.getElementById("menuGambar").value = "";
+            }
+            document.getElementById("btnSimpanMenu").textContent = "Simpan Perubahan Menu";
+            document.getElementById("btnBatalEdit").classList.remove("hidden");
+            perbaruiPratinjauDefault();
+            document.getElementById("formTambahMenu").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function batalEditMenu() {
+            document.getElementById("editMenuId").value = "";
+            document.getElementById("judulFormMenu").textContent = "Tambah Menu Makanan / Minuman";
+            document.getElementById("btnSimpanMenu").textContent = "Simpan Menu";
+            document.getElementById("btnBatalEdit").classList.add("hidden");
+            gambarTerpilihDataUrl = "";
+            document.getElementById("formTambahMenu").reset();
+            perbaruiPratinjauDefault();
         }
 
         function renderMenu() {
@@ -797,7 +925,12 @@ DOCTYPE html>
                         <div class="card-img-wrap">
                             <img src="${imgSrc}" alt="${item.nama}">
                             <span class="badge-kat">${item.kategori || "Menu"}</span>
-                            ${isAdmin ? `<button type="button" class="btn-del" onclick="hapusMenu('${item.id}')">Hapus</button>` : ""}
+                            ${isAdminUnlocked ? `
+                                <div class="card-admin-actions">
+                                    <button type="button" class="btn-edit" onclick="mulaiEditMenu('${item.id}')">Edit</button>
+                                    <button type="button" class="btn-del" onclick="hapusMenu('${item.id}')">Hapus</button>
+                                </div>
+                            ` : ""}
                         </div>
                         <div class="card-body">
                             <div class="card-title">${item.nama}</div>
@@ -888,34 +1021,23 @@ DOCTYPE html>
 
             const nomorTujuan = (profilWarung.waAdmin || DEFAULT_WA_ADMIN).replace(/[^0-9]/g, "");
 
-            let pesan = `*PESANAN BARU - ${profilWarung.namaWarung || kodeWarung}*
-`;
-            pesan += "--------------------------
-";
-            pesan += "*Nama:* " + nama + "
-";
-            pesan += "*Alamat:* " + alamat + "
-";
-            if (catatan) pesan += "*Catatan:* " + catatan + "
-";
-            pesan += "--------------------------
-";
-            pesan += "*Daftar Menu:*
-";
+            let pesan = `*PESANAN BARU - ${profilWarung.namaWarung || kodeWarung}*\n`;
+            pesan += "--------------------------\n";
+            pesan += "*Nama:* " + nama + "\n";
+            pesan += "*Alamat:* " + alamat + "\n";
+            if (catatan) pesan += "*Catatan:* " + catatan + "\n";
+            pesan += "--------------------------\n";
+            pesan += "*Daftar Menu:*\n";
 
             let total = 0;
             Object.values(keranjang).forEach((item, idx) => {
                 const sub = item.harga * item.qty;
                 total += sub;
-                pesan += `${idx + 1}. ${item.nama} (${item.qty}x) = ${formatRp(sub)}
-`;
+                pesan += `${idx + 1}. ${item.nama} (${item.qty}x) = ${formatRp(sub)}\n`;
             });
 
-            pesan += "--------------------------
-";
-            pesan += "*TOTAL BAYAR: " + formatRp(total) + "*
-
-";
+            pesan += "--------------------------\n";
+            pesan += "*TOTAL BAYAR: " + formatRp(total) + "*\n\n";
             pesan += "Mohon segera diproses ya, terima kasih.";
 
             const encoded = encodeURIComponent(pesan);
@@ -936,38 +1058,15 @@ DOCTYPE html>
             }
         }
 
-        function toggleAdminMode() {
-            if (isAdmin) {
-                document.getElementById("adminPanel").classList.toggle("hidden");
-                perbaruiPratinjauDefault();
+        function simpanProfilWarung() {
+            if (!isAdminUnlocked) {
+                alert("Masukkan PIN admin terlebih dahulu.");
                 return;
             }
-            const pinBenar = profilWarung.pinAdmin || DEFAULT_PIN_ADMIN;
-            const pass = prompt(`Masukkan PIN Admin untuk warung "${kodeWarung}":`);
-            if (pass === pinBenar) {
-                isAdmin = true;
-                document.getElementById("adminPanel").classList.remove("hidden");
-                document.getElementById("btnAdminToggle").textContent = "Panel Admin";
-                terapkanProfilKeUi();
-                perbaruiPratinjauDefault();
-                renderMenu();
-            } else if (pass !== null) {
-                alert("PIN Admin salah!");
-            }
-        }
-
-        function logoutAdmin() {
-            isAdmin = false;
-            document.getElementById("adminPanel").classList.add("hidden");
-            document.getElementById("btnAdminToggle").textContent = "Mode Admin";
-            renderMenu();
-        }
-
-        function simpanProfilWarung() {
             const namaBaru = document.getElementById("cfgNamaWarung").value.trim() || "Warung Makan Online";
             const waBaru = document.getElementById("cfgWaAdmin").value.trim().replace(/[^0-9]/g, "") || DEFAULT_WA_ADMIN;
-            const descBaru = document.getElementById("cfgDeskripsiWarung").value.trim() || "Pesan mudah, langsung kirim ke WhatsApp";
-            const pinBaru = document.getElementById("cfgPinWarung").value.trim() || DEFAULT_PIN_ADMIN;
+            const descBaru = document.getElementById("cfgDeskripsiWarung").value.trim() || "Pembeli pesan tanpa login; admin kelola menu dengan PIN";
+            const pinBaru = document.getElementById("cfgPinAdmin").value.trim() || DEFAULT_PIN_ADMIN;
 
             profilWarung = {
                 namaWarung: namaBaru,
@@ -979,56 +1078,74 @@ DOCTYPE html>
 
             if (firebaseAktif && firebaseWarungRef && firebaseSetFn) {
                 firebaseSetFn(firebaseWarungRef, profilWarung)
-                    .then(() => alert("Profil & nomor WA warung berhasil disimpan ke Firebase!"))
-                    .catch((err) => alert("Gagal simpan profil warung: " + err.message));
+                    .then(() => alert("Profil, nomor WA, dan PIN admin warung berhasil disimpan!"))
+                    .catch((err) => alert("Gagal simpan pengaturan warung: " + err.message));
             } else {
-                alert("Profil warung diperbarui di sesi ini. Hubungkan firebaseConfig agar tersimpan ke semua pengguna.");
+                alert("Pengaturan warung diperbarui di sesi ini.");
             }
         }
 
-        function simpanMenuBaru(e) {
+        function simpanMenu(e) {
             e.preventDefault();
+            if (!isAdminUnlocked) {
+                alert("Masukkan PIN admin terlebih dahulu.");
+                return;
+            }
             if (sedangProsesGambar) {
                 alert("Tunggu sebentar, foto sedang diproses.");
                 return;
             }
 
+            const editId = document.getElementById("editMenuId").value.trim();
             const urlGambar = document.getElementById("menuGambar").value.trim();
             const gambarFinal = gambarTerpilihDataUrl || urlGambar || "";
 
-            const itemBaru = {
+            const dataMenu = {
                 nama: document.getElementById("menuNama").value.trim(),
                 harga: parseInt(document.getElementById("menuHarga").value, 10) || 0,
                 kategori: document.getElementById("menuKategori").value,
                 gambar: gambarFinal,
                 deskripsi: document.getElementById("menuDeskripsi").value.trim(),
-                createdAt: Date.now()
+                updatedAt: Date.now()
             };
 
+            if (editId && !editId.startsWith("contoh-") && !editId.startsWith("lokal-")) {
+                if (firebaseAktif && firebaseDb && firebaseUpdateFn) {
+                    firebaseUpdateFn(ref(firebaseDb, `warung/${kodeWarung}/menu/${editId}`), dataMenu)
+                        .then(() => {
+                            alert("Perubahan menu berhasil disimpan!");
+                            batalEditMenu();
+                        })
+                        .catch((err) => alert("Gagal mengubah menu: " + err.message));
+                }
+                return;
+            }
+
+            dataMenu.createdAt = Date.now();
             if (firebaseAktif && firebaseMenuRef && firebasePushFn) {
-                firebasePushFn(firebaseMenuRef, itemBaru)
+                firebasePushFn(firebaseMenuRef, dataMenu)
                     .then(() => {
-                        alert("Menu berhasil ditambahkan ke warung " + kodeWarung + "!");
-                        document.getElementById("formTambahMenu").reset();
-                        gambarTerpilihDataUrl = "";
-                        perbaruiPratinjauDefault();
+                        alert("Menu baru berhasil ditambahkan ke warung " + kodeWarung + "!");
+                        batalEditMenu();
                     })
                     .catch((err) => alert("Gagal simpan menu: " + err.message));
             } else {
-                itemBaru.id = "lokal-" + Date.now();
-                semuaMenu.unshift(itemBaru);
+                dataMenu.id = "lokal-" + Date.now();
+                semuaMenu.unshift(dataMenu);
                 renderMenu();
-                document.getElementById("formTambahMenu").reset();
-                gambarTerpilihDataUrl = "";
-                perbaruiPratinjauDefault();
+                batalEditMenu();
                 alert("Menu ditambahkan di sesi ini.");
             }
         }
 
         function hapusMenu(id) {
+            if (!isAdminUnlocked) {
+                alert("Masukkan PIN admin terlebih dahulu.");
+                return;
+            }
             if (!confirm("Yakin ingin menghapus menu ini?")) return;
             if (firebaseAktif && firebaseDb && firebaseRemoveFn && !id.startsWith("contoh-") && !id.startsWith("lokal-")) {
-                firebaseRemoveFn(id);
+                firebaseRemoveFn(id).catch((err) => alert("Gagal menghapus menu: " + err.message));
             } else {
                 semuaMenu = semuaMenu.filter((m) => m.id !== id);
                 delete keranjang[id];
@@ -1043,16 +1160,16 @@ DOCTYPE html>
 
         const configSudahDiisi = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("API_KEY_FIREBASE_ANDA");
         if (!configSudahDiisi) {
-            statusEl.textContent = `Mode uji coba (${kodeWarung}): gunakan URL ?warung=nama-warung untuk memisahkan tiap warung. Hubungkan firebaseConfig untuk sinkronisasi online.`;
+            statusEl.textContent = "Pembeli langsung pesan tanpa login; buka Panel Admin dengan PIN untuk menambah, mengubah, atau menghapus menu.";
         } else {
-            statusEl.textContent = `Menghubungkan ke data warung "${kodeWarung}" di Firebase...`;
+            statusEl.textContent = `Menghubungkan ke data warung "${kodeWarung}"...`;
         }
     </script>
 
     <script type="module">
         try {
             const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-            const { getDatabase, ref, push, set, onValue, remove } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+            const { getDatabase, ref, push, set, update, onValue, remove } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
 
             const configSudahDiisi = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("API_KEY_FIREBASE_ANDA");
             if (configSudahDiisi) {
@@ -1066,15 +1183,16 @@ DOCTYPE html>
                 firebaseMenuRef = menuRef;
                 firebasePushFn = push;
                 firebaseSetFn = set;
+                firebaseUpdateFn = update;
                 firebaseRemoveFn = (id) => remove(ref(db, `warung/${kodeWarung}/menu/${id}`));
                 firebaseAktif = true;
 
-                unsubscribeInfo = onValue(infoRef, (snapshot) => {
+                onValue(infoRef, (snapshot) => {
                     const infoData = snapshot.val();
                     if (infoData) {
                         profilWarung = {
                             namaWarung: infoData.namaWarung || "Warung Makan Online",
-                            deskripsi: infoData.deskripsi || "Pesan mudah, langsung kirim ke WhatsApp",
+                            deskripsi: infoData.deskripsi || "Pembeli pesan tanpa login; admin kelola menu dengan PIN",
                             waAdmin: infoData.waAdmin || DEFAULT_WA_ADMIN,
                             pinAdmin: infoData.pinAdmin || DEFAULT_PIN_ADMIN
                         };
@@ -1082,7 +1200,7 @@ DOCTYPE html>
                     }
                 });
 
-                unsubscribeMenu = onValue(menuRef, (snapshot) => {
+                onValue(menuRef, (snapshot) => {
                     const data = snapshot.val();
                     const list = [];
                     if (data) {
@@ -1092,8 +1210,8 @@ DOCTYPE html>
                     }
                     semuaMenu = list.length ? list : menuContoh.slice();
                     statusEl.textContent = list.length
-                        ? `Warung "${kodeWarung}" aktif secara real-time di Firebase.`
-                        : `Warung "${kodeWarung}" siap. Masuk Mode Admin untuk mengatur profil/WA dan menambah menu.`;
+                        ? `Warung "${kodeWarung}" aktif — pembeli pesan tanpa login; admin kelola menu memakai PIN.`
+                        : `Warung "${kodeWarung}" siap — buka Panel Admin dengan PIN untuk menambah atau mengubah menu.`;
                     renderMenu();
                 }, () => {
                     statusEl.textContent = `Gagal membaca data warung "${kodeWarung}". Periksa Firebase Database Rules.`;
