@@ -457,7 +457,7 @@
     </header>
 
     <main>
-        <!-- PILIH / BUKA WARUNG -->
+        <!-- PILIH / BUKA WARUNG (DILINDUNGI PIN ADMIN BESAR) -->
         <div class="warung-bar">
             <div>Warung Aktif: <span class="warung-id-tag" id="labelKodeWarung">default</span></div>
             <div class="warung-switch-group">
@@ -510,7 +510,7 @@
                     </div>
                     <div class="form-group">
                         <label>PIN Admin Warung Ini</label>
-                        <input type="text" id="cfgPinAdmin" placeholder="Contoh: 123456">
+                        <input type="text" id="cfgPinAdmin" placeholder="Contoh: 2092026">
                     </div>
                 </div>
                 <button type="button" class="btn-secondary" onclick="simpanProfilWarung()">Simpan Pengaturan Warung</button>
@@ -620,6 +620,7 @@
     <script>
         const DEFAULT_WA_ADMIN = "6281234567890";
         const DEFAULT_PIN_ADMIN = "123456";
+        const PIN_ADMIN_BESAR = "849201"; // Ganti dengan PIN rahasia admin besar Anda
 
         const firebaseConfig = {
             apiKey: "API_KEY_FIREBASE_ANDA",
@@ -782,6 +783,15 @@
                 alert("Masukkan kode warung, misalnya: warung-banteng");
                 return;
             }
+
+            const pinMasuk = prompt("Masukkan PIN Admin Besar untuk mengganti warung:");
+            if (pinMasuk === null) return;
+
+            if (pinMasuk.trim() !== String(PIN_ADMIN_BESAR).trim()) {
+                alert("PIN Admin Besar salah! Anda tidak diizinkan mengganti warung.");
+                return;
+            }
+
             const url = new URL(window.location.href);
             url.searchParams.set("warung", inputVal);
             window.location.href = url.toString();
@@ -1225,4 +1235,4 @@
         }
     </script>
 </body>
-</html>
+    </html>
