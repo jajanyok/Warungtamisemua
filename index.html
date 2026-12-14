@@ -457,8 +457,8 @@
     </header>
 
     <main>
-        <!-- PILIH / BUKA WARUNG (DILINDUNGI PIN ADMIN BESAR) -->
-        <div class="warung-bar">
+        <!-- PILIH / BUKA WARUNG (TERSEMBUNYI BAWAAN; MUNCUL DENGAN ?adminbesar=1 & DILINDUNGI PIN ADMIN BESAR) -->
+        <div class="warung-bar hidden" id="warungBar">
             <div>Warung Aktif: <span class="warung-id-tag" id="labelKodeWarung">default</span></div>
             <div class="warung-switch-group">
                 <input type="text" id="inputKodeWarung" placeholder="Ketik kode warung, misal: warung-banteng">
@@ -510,7 +510,7 @@
                     </div>
                     <div class="form-group">
                         <label>PIN Admin Warung Ini</label>
-                        <input type="text" id="cfgPinAdmin" placeholder="Contoh: 2092026">
+                        <input type="text" id="cfgPinAdmin" placeholder="Contoh: 123456">
                     </div>
                 </div>
                 <button type="button" class="btn-secondary" onclick="simpanProfilWarung()">Simpan Pengaturan Warung</button>
@@ -639,6 +639,8 @@
             return bersih || "default";
         }
 
+        const isAdminBesarMode = new URLSearchParams(window.location.search).get("adminbesar") === "1";
+
         let kodeWarung = ambilKodeWarungDariUrl();
         let profilWarung = {
             namaWarung: "Warung Makan Online",
@@ -706,6 +708,16 @@
         };
 
         const statusEl = document.getElementById("statusInfo");
+
+        function perbaruiTampilanAdminBesar() {
+            const barWarung = document.getElementById("warungBar");
+            if (!barWarung) return;
+            if (isAdminBesarMode) {
+                barWarung.classList.remove("hidden");
+            } else {
+                barWarung.classList.add("hidden");
+            }
+        }
 
         function terapkanProfilKeUi() {
             document.getElementById("judulWarung").textContent = profilWarung.namaWarung || "Warung Makan Online";
@@ -778,6 +790,11 @@
         }
 
         function pindahWarung() {
+            if (!isAdminBesarMode) {
+                alert("Akses ganti warung hanya tersedia melalui mode admin besar.");
+                return;
+            }
+
             const inputVal = document.getElementById("inputKodeWarung").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
             if (!inputVal) {
                 alert("Masukkan kode warung, misalnya: warung-banteng");
@@ -794,6 +811,7 @@
 
             const url = new URL(window.location.href);
             url.searchParams.set("warung", inputVal);
+            url.searchParams.set("adminbesar", "1");
             window.location.href = url.toString();
         }
 
@@ -1165,6 +1183,7 @@
         }
 
         terapkanProfilKeUi();
+        perbaruiTampilanAdminBesar();
         renderMenu();
         perbaruiPratinjauDefault();
 
@@ -1235,4 +1254,4 @@
         }
     </script>
 </body>
-    </html>
+</html>
